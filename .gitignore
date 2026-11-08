@@ -1,0 +1,11 @@
+# AIOS workspace files stay local (private links and notes)
+.claude/
+.agents/
+tasks/
+CLAUDE.md
+agent-playbook.md
+project.md
+*.local.md
+# Never commit real Fidelity exports. Only fake fixtures.
+*.csv
+!test/fixtures/*.csv

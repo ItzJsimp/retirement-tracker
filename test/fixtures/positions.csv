@@ -1,0 +1,7 @@
+Account Number,Account Name,Symbol,Description,Quantity,Last Price,Last Price Change,Current Value,Today's Gain/Loss Dollar,Today's Gain/Loss Percent,Total Gain/Loss Dollar,Total Gain/Loss Percent,Percent Of Account,Cost Basis Total,Average Cost Basis,Type
+Z12345,ROTH IRA,SPAXX**,HELD IN MONEY MARKET,,,,$0.00,,,,,0.00%,,,Cash,
+Z12345,ROTH IRA,FSKAX,FIDELITY TOTAL MARKET INDEX FUND,4.31,$177.49,+$0.52,$765.00,+$2.24,+0.29%,+$40.00,+5.52%,47.00%,$725.00,$168.21,Cash,
+Z12345,ROTH IRA,FTIHX,FIDELITY TOTAL INTL INDEX FUND,13.62,$16.74,-$0.03,$228.00,-$0.41,-0.18%,+$8.00,+3.64%,14.00%,$220.00,$16.15,Cash,
+Z12345,ROTH IRA,FXNAX,FIDELITY US BOND INDEX FUND,63.86,$9.94,+$0.01,$635.00,+$0.64,+0.10%,+$5.00,+0.79%,39.00%,$630.00,$9.87,Cash,
+
+"The data and information in this spreadsheet is provided to you solely for your use and is not for distribution."
