@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FBFAF7">
+  <title>Retirement Plan</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="app" aria-live="polite"></main>
+  <input type="file" id="file" accept=".csv,text/csv" hidden>
+
+  <dialog id="import-sheet" aria-labelledby="import-title">
+    <div class="grab"></div>
+    <div class="row between"><h2 class="serif" id="import-title">Import from Fidelity</h2>
+      <button class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="file"><svg class="ic" viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>
+      <div><b id="import-name"></b><span class="muted" style="font-size:14px" id="import-kind"></span></div></div>
+    <button class="link" data-pick>Change file</button>
+    <p style="font-weight:600;margin-top:4px" id="import-count"></p>
+    <div id="import-rows"></div>
+    <p class="muted" style="font-size:14px;margin-top:8px" id="import-skipped"></p>
+    <div class="stack"><button class="btn primary" id="import-go"></button><button class="btn" data-close>Cancel</button></div>
+  </dialog>
+
+  <dialog id="error-sheet" aria-labelledby="error-title">
+    <div class="grab"></div>
+    <div class="row between"><h2 class="serif" id="error-title">Import from Fidelity</h2>
+      <button class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="file bad" role="alert"><svg class="ic" viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m14.5 12.5-5 5"/><path d="m9.5 12.5 5 5"/></svg>
+      <div><b>This is not a Fidelity file</b><span style="font-size:15px" id="error-name"></span></div></div>
+    <p style="margin-top:16px;font-weight:600">To fix it</p>
+    <p class="muted" style="font-size:16px">In Fidelity, open <strong style="color:var(--ink)">Activity &amp; Orders</strong> or <strong style="color:var(--ink)">Positions</strong>, then choose Download.</p>
+    <div class="stack"><button class="btn primary" data-pick>Choose another file</button><button class="btn" data-close>Cancel</button></div>
+  </dialog>
+
+  <dialog id="manual-sheet" aria-labelledby="manual-title">
+    <form method="dialog" id="manual-form">
+      <div class="grab"></div>
+      <div class="row between"><h2 class="serif" id="manual-title">Add by hand</h2>
+        <button type="button" class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <p class="muted" style="font-size:15px">Backup for a month with no CSV, and for the Work IRA.</p>
+      <div class="form">
+        <fieldset style="border:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">What happened</legend>
+          <div class="seg">
+            <label><input type="radio" name="kind" value="added" checked><span>Money added</span></label>
+            <label><input type="radio" name="kind" value="balance"><span>New balance</span></label>
+            <label><input type="radio" name="kind" value="withdrawal"><span>Took out</span></label>
+          </div></fieldset>
+        <div><label for="m-account">Account</label>
+          <select id="m-account" name="account"><option value="work">Work IRA</option><option value="roth">Roth IRA (Fidelity)</option></select></div>
+        <div class="row" style="gap:12px">
+          <div style="flex:1"><label for="m-date">Date</label><input id="m-date" name="date" type="date" required></div>
+          <div style="flex:1"><label for="m-amount">Amount ($)</label><input id="m-amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div>
+        </div>
+      </div>
+      <div class="stack"><button class="btn primary" type="submit" value="save">Save entry</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

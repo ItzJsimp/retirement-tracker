@@ -141,7 +141,7 @@ export function summarize({ entries, positions, plan, today }) {
     incomeFlat: Math.round((flat.at(-1) * plan.draw) / 12),
     incomeRaised: Math.round((raised.at(-1) * plan.draw) / 12),
     mix,
-    rebalance: mix.some((m) => Math.abs(m.pct - m.target) >= 0.05),
+    rebalance: roth > 0 && mix.some((m) => Math.abs(m.pct - m.target) >= 0.05),
     funBucketOpen: roth >= plan.funBucketAt,
     rothClockEnds: firstRoth ? `${Number(firstRoth.slice(0, 4)) + 5}-01` : null,
   };

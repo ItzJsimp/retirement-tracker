@@ -79,4 +79,6 @@ test('summary: total, goal progress, mix, on track, fun bucket', () => {
   // Rebalance flips at 5 points off plan
   const off = summarize({ entries, positions: positions.map((p) => (p.symbol === 'FSKAX' ? { ...p, value: 1500 } : p)), plan, today: '2026-11-08' });
   assert.equal(off.rebalance, true);
+  // No positions file yet: no rebalance warning
+  assert.equal(summarize({ entries, positions: [], plan, today: '2026-11-08' }).rebalance, false);
 });
