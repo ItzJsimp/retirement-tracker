@@ -221,7 +221,7 @@ function roth(s) {
 const ROUTES = { '': dashboard, goal, mix, roth };
 
 function render() {
-  if (!data.plan) { app.innerHTML = '<p class="muted">Loading...</p>'; return; }
+  if (!data.plan) { app.innerHTML = titled('<p class="muted" style="margin-top:8px">The plan numbers are not set up yet. Ask Jake to add them in Firebase.</p>'); return; }
   if (!data.entries.length && !data.positions.length) { app.innerHTML = firstRun(); return; }
   const s = summarize({ ...data, today });
   const route = location.hash.replace(/^#\/?/, '');
@@ -302,18 +302,54 @@ document.addEventListener('click', (ev) => {
 
 // ---------- start ----------
 
+const titled = (body) => `<h1 class="serif">Retirement Plan</h1>${body}`;
+let unsubscribe = () => {};
+
+function attach(s) {
+  unsubscribe();
+  store = s;
+  today = s.today;
+  app.innerHTML = '<p class="muted">Loading...</p>';
+  unsubscribe = s.subscribe((d) => { data = d; render(); });
+}
+
+function signInScreen(fb) {
+  unsubscribe();
+  app.innerHTML = titled(`<p class="muted" style="margin:8px 0 16px">Sign in to see your plan.</p>
+    <button class="btn primary" id="sign-in">Sign in with Google</button><p class="muted" id="sign-in-msg" style="margin-top:12px"></p>`);
+  $('#sign-in').addEventListener('click', () => fb.signIn().catch((e) => {
+    if (e.code !== 'auth/popup-closed-by-user') $('#sign-in-msg').textContent = `Sign-in did not work (${e.code}). Try again.`;
+  }));
+}
+
+function deniedScreen(fb, user) {
+  unsubscribe();
+  app.innerHTML = titled(`<p style="margin:8px 0">This Google account is not on the list yet.</p>
+    <p class="muted">Send this code to Jake so he can add you:</p>
+    <p><code id="uid">${esc(user.uid)}</code></p>
+    <div class="row" style="gap:10px;margin-top:12px"><button class="btn" id="copy-uid">Copy code</button><button class="btn" id="sign-out">Sign out</button></div>`);
+  $('#copy-uid').addEventListener('click', () => navigator.clipboard.writeText(user.uid).then(() => { $('#copy-uid').textContent = 'Copied'; }));
+  $('#sign-out').addEventListener('click', () => fb.signOut());
+}
+
 async function start() {
+  addEventListener('hashchange', () => store && render());
   const params = new URLSearchParams(location.search);
   if (params.has('demo')) {
     const { demoStore } = await import('./demo.js');
-    store = demoStore(params.get('demo'));
-    today = store.today;
-  } else {
-    app.innerHTML = '<h1 class="serif">Retirement Plan</h1><p class="muted" style="margin-top:8px">Sync is not set up yet. Open this page with <code>?demo</code> to see sample data.</p>';
+    attach(demoStore(params.get('demo')));
     return;
   }
-  store.subscribe((d) => { data = d; render(); });
-  addEventListener('hashchange', render);
+  const { firebaseConfig } = await import('./firebase-config.js');
+  if (!firebaseConfig) {
+    app.innerHTML = titled('<p class="muted" style="margin-top:8px">Sync is not set up yet. Open this page with <code>?demo</code> to see sample data.</p>');
+    return;
+  }
+  const fb = (await import('./firebase-store.js')).connect(firebaseConfig);
+  fb.onUser((user) => {
+    if (!user) return signInScreen(fb);
+    attach(fb.store(() => deniedScreen(fb, user)));
+  });
 }
 
 start();

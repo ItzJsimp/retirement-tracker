@@ -1,7 +1,7 @@
 // Offline app shell. Stale-while-revalidate: open from cache at once, refresh it in the background.
 // Firestore data is not cached here; the Firebase SDK keeps its own offline copy.
-const CACHE = 'rt-v1';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'core.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'rt-v2';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'core.js', 'firebase-config.js', 'firebase-store.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const CACHED_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 
 self.addEventListener('install', (e) => {
