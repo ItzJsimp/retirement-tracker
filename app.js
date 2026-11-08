@@ -127,7 +127,98 @@ function dashboard(s, plan) {
   <p class="muted foot">Estimates are not a promise of returns.</p>`;
 }
 
-const ROUTES = { '': dashboard };
+function projectionChart(s, plan) {
+  const years = Math.ceil(s.monthsLeft / 12);
+  const pick = (arr) => [s.total, ...Array.from({ length: years }, (_, y) => arr[Math.min(arr.length, (y + 1) * 12) - 1])];
+  const flat = pick(s.flat), raised = pick(s.raised);
+  const top = Math.ceil(Math.max(plan.goal, ...raised) / 20000) * 20000;
+  const x = (i) => 44 + (i * 272) / Math.max(1, years), y = (v) => 190 - (v / top) * 174;
+  const line = (arr, color) => `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" points="${arr.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`;
+  const dot = (arr, color, label) => `<circle cx="${x(years).toFixed(1)}" cy="${y(arr.at(-1)).toFixed(1)}" r="5" fill="${color}" stroke="#fff" stroke-width="2"><title>Age ${plan.retireAge}, ${label}: ${usd(arr.at(-1))}</title></circle>`;
+  const ticks = [0, Math.round(years / 3), Math.round((2 * years) / 3), years];
+  return `<svg class="chart" viewBox="0 0 334 220" role="img" aria-label="Projected balance until age ${plan.retireAge} for two saving plans">
+    <g stroke="#E6E3DC"><line x1="44" y1="16" x2="324" y2="16"/><line x1="44" y1="103" x2="324" y2="103"/><line x1="44" y1="190" x2="324" y2="190"/></g>
+    <g font-family="Public Sans" font-size="11" fill="#6B6A66" text-anchor="end"><text x="38" y="20">${usd(top / 1000)}k</text><text x="38" y="107">${usd(top / 2000)}k</text><text x="38" y="194">$0</text></g>
+    <line x1="44" y1="${y(plan.goal).toFixed(1)}" x2="324" y2="${y(plan.goal).toFixed(1)}" stroke="#17181A" stroke-width="1.5" stroke-dasharray="5 4"/>
+    ${line(raised, '#2F5DA8')}${line(flat, '#1A7F4E')}${dot(raised, '#2F5DA8', 'yearly raises')}${dot(flat, '#1A7F4E', 'plan')}
+    <g font-family="Public Sans" font-size="11" fill="#6B6A66" text-anchor="middle">${ticks.map((t) => `<text x="${x(t).toFixed(1)}" y="210">${s.ageNow + t}</text>`).join('')}</g></svg>`;
+}
+
+function goal(s, plan) {
+  return `${back}
+  <h1 class="serif" style="margin-top:4px">Goal and projection</h1>
+  <p class="muted" style="font-size:16px;margin-top:6px">Where the plan lands at age ${plan.retireAge}, if growth averages ${plan.growth * 100}% a year.</p>
+  <section class="card" style="margin-top:14px">${head('Projected balance')}
+    <div style="display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:10px;font-size:14px">
+      <span><span class="key" style="background:#1A7F4E"></span>Plan: ${usd(plan.monthly)} a month</span>
+      <span><span class="key" style="background:#2F5DA8"></span>Raise $50 every year</span>
+      <span><span class="key" style="height:0;border-top:2px dashed #17181A"></span>Goal ${usd(plan.goal)}</span></div>
+    ${projectionChart(s, plan)}
+    <p class="muted" style="font-size:14px;margin-top:6px">Age along the bottom. Tap a dot for its value. This line is an average, not a promise.</p></section>
+  <div class="grid three">
+    <section class="card"><span class="label"><span class="key" style="background:#1A7F4E"></span>Plan at ${plan.retireAge}</span><div class="serif num" style="font-size:36px;margin-top:6px">${usd(s.flat.at(-1))}</div><p class="muted" style="font-size:16px">About <strong style="color:var(--ink)">${usd(s.incomeFlat)} a month</strong> at a ${plan.draw * 100}% draw</p></section>
+    <section class="card"><span class="label"><span class="key" style="background:#2F5DA8"></span>With yearly raises</span><div class="serif num" style="font-size:36px;margin-top:6px">${usd(s.raised.at(-1))}</div><p class="muted" style="font-size:16px">About <strong style="color:var(--ink)">${usd(s.incomeRaised)} a month</strong>. Ends at ${usd(plan.monthly + 50 * Math.floor((s.monthsLeft - 1) / 12))} a month added.</p></section>
+    <section class="card" style="background:var(--amber-soft);border-color:#F0DDBD"><span class="label" style="color:var(--amber-text)">For $500 a month</span><div class="serif num" style="font-size:36px;margin-top:6px">${usd(s.target500)}</div><p style="font-size:16px;color:var(--amber-text)">Needs about <strong>${usd(s.needFor500)} a month</strong> from now. Social Security fills the rest.</p></section>
+  </div>`;
+}
+
+const FUNDS = {
+  FSKAX: { name: 'US stocks', title: 'The growth engine', text: 'A small piece of about 4,000 US companies. Grows the most, drops the most.', stock: true },
+  FTIHX: { name: 'World stocks', title: 'The spread-out bet', text: 'Companies outside the US. Helps when the US has a bad stretch.', stock: true },
+  FXNAX: { name: 'Bonds', title: 'The shock absorber', text: 'Loans to the US government and big companies. Falls less in a crash.', stock: false },
+};
+
+function mix(s) {
+  const stocks = s.mix.filter((m) => FUNDS[m.symbol]?.stock).reduce((t, m) => t + m.value, 0);
+  const drop = stocks * 0.3;
+  return `${back}
+  <h1 class="serif" style="margin-top:4px">Mix and rebalance</h1>
+  <p class="muted" style="font-size:16px;margin-top:6px">What each fund does, and when to move money.</p>
+  <span class="pill${s.rebalance ? ' warn' : ''}" style="margin-top:12px">${!s.roth ? 'Import a positions file to see the mix' : s.rebalance ? 'Rebalance at next check' : 'No rebalance needed'}</span>
+  <div class="grid three">${s.mix.map((m) => {
+    const f = FUNDS[m.symbol] || { name: 'Fund', title: esc(m.symbol), text: '' };
+    return `<section class="card" style="display:flex;flex-direction:column"><span class="label">${f.name} (${esc(m.symbol)})</span><h2 class="serif" style="font-size:24px;margin-top:6px">${f.title}</h2>
+      <p class="muted" style="font-size:15px;margin-top:4px">${f.text}</p>
+      <div class="row between" style="margin-top:auto;padding-top:12px"><span class="serif num" style="font-size:32px;line-height:1">${Math.round(m.pct * 100)}%</span><span class="muted num" style="font-size:15px">plan ${Math.round(m.target * 100)}%, ${usd(m.value)}</span></div>
+      <div class="bar"><i style="width:${Math.min(100, m.pct * 100)}%"></i><b style="left:${m.target * 100}%"></b></div></section>`;
+  }).join('')}</div>
+  <div class="grid two">
+    <section class="card">${head('The rebalance rule')}
+      <ol style="padding-left:22px;display:grid;gap:8px;margin-top:12px;font-size:16px">
+        <li>Check once a year, in March. Not after scary news.</li>
+        <li>If a fund is <strong>5 points or more</strong> off its plan, fix it.</li>
+        <li>Fix it with new money first: buy only the low fund.</li>
+        <li>Sell the high fund only if new money is not enough.</li></ol></section>
+    <section class="card" style="background:var(--green-soft);border-color:#CFE3D7"><span class="label" style="color:var(--green)">If stocks drop 30%</span>
+      <div class="serif num" style="font-size:34px;margin-top:6px">-${usd(drop)}</div>
+      <p style="font-size:16px;margin-top:4px;color:#1D4A33">${s.roth ? `The whole mix falls about ${Math.round((drop / s.roth) * 100)}%, not 30%, because bonds hold up.` : 'Bonds hold up when stocks fall.'} Keep buying. Do not sell.</p></section>
+  </div>`;
+}
+
+function roth(s) {
+  const pos = data.positions.filter((p) => p.account === 'roth' && p.value > 0);
+  const rows = data.entries.filter((e) => e.account === 'roth').sort((a, b) => b.date.localeCompare(a.date));
+  const end = s.rothClockEnds;
+  const pct = end ? Math.min(100, Math.max(0, (Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - (Number(end.slice(0, 4)) - 5) * 12 - 1) / 60 * 100)) : 0;
+  return `${back}
+  <h1 class="serif" style="margin-top:4px">Roth IRA</h1>
+  <p class="muted" style="margin-top:4px;font-size:16px">At Fidelity. Grows tax-free.</p>
+  <div class="serif num" style="font-size:52px;line-height:1;margin-top:14px">${usd(s.roth)}</div>
+  <div class="grid two">
+    <section class="card">${head('What it holds')}<div style="margin-top:6px">${pos.map((p) => `<div class="line"><span><strong>${esc(p.symbol)}</strong> <span class="muted">${FUNDS[p.symbol]?.name || ''}</span></span><span>${usd(p.value)} <span class="muted">${s.roth ? Math.round((p.value / s.roth) * 100) : 0}%</span></span></div>`).join('') || '<p class="muted" style="margin-top:8px">Import a positions file to see the funds.</p>'}</div></section>
+    <section class="card">
+      <div class="row" style="gap:8px;color:var(--green)"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span class="label">Roth 5-year clock</span></div>
+      ${end ? `<div class="serif" style="font-size:32px;margin-top:8px">${MONTHS[0]} ${end.slice(0, 4)}</div>
+      <p class="muted" style="font-size:15px;margin-top:4px">Growth comes out tax-free after 5 years and after age 59½. Money you put in can come out any time.</p>
+      <div class="bar" style="margin-top:12px"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:14px;margin-top:6px">Year ${Math.min(5, Math.floor(pct / 20) + 1)} of 5</p>`
+      : '<p class="muted" style="margin-top:8px">The clock starts with the first money added.</p>'}
+    </section>
+  </div>
+  <section class="card" style="margin-top:14px">${head('All activity', '<span class="muted" style="font-size:14px">Newest first</span>')}
+    <div style="margin-top:6px">${rows.slice(0, 50).map((e) => `<div class="line"><span>${shortDate(e.date)} ${e.date.slice(0, 4) !== today.slice(0, 4) ? e.date.slice(0, 4) : ''} <span class="muted">${KIND_LABEL[e.kind]}${e.symbol ? ` ${esc(e.symbol)}` : ''}${e.source === 'manual' ? ', by hand' : ''}</span></span><span>${usd(e.amount, 2)}</span></div>`).join('') || '<p class="muted" style="margin-top:8px">Nothing yet.</p>'}</div></section>`;
+}
+
+const ROUTES = { '': dashboard, goal, mix, roth };
 
 function render() {
   if (!data.plan) { app.innerHTML = '<p class="muted">Loading...</p>'; return; }

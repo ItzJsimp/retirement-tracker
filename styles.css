@@ -79,4 +79,5 @@ input:focus, select:focus { outline: 3px solid var(--green-soft); border-color: 
   .card { padding: 28px; }
   .big { font-size: 76px; }
   .mid { font-size: 56px; }
+  svg.chart { max-height: 300px; }
 }

@@ -128,6 +128,10 @@ export function summarize({ entries, positions, plan, today }) {
     return { symbol, target, value, pct: roth ? value / roth : 0 };
   });
   const firstRoth = rothAdded.map((e) => e.date).sort()[0];
+  // Monthly add that reaches the $500-a-month balance by the retire date (annuity formula).
+  const target500 = (500 * 12) / plan.draw;
+  const r = plan.growth / 12, g = (1 + r) ** monthsLeft;
+  const needFor500 = monthsLeft ? Math.max(0, Math.ceil(((target500 - total * g) * r) / (g - 1))) : 0;
 
   return {
     total, roth, work, addedByMonth,
@@ -135,6 +139,8 @@ export function summarize({ entries, positions, plan, today }) {
     rothGrowth: Math.round((roth - rothAdded.reduce((s, e) => s + e.amount, 0)) * 100) / 100,
     goalPct: total / plan.goal,
     monthsLeft,
+    ageNow: Math.floor((now - monthIndex(plan.birthMonth)) / 12),
+    target500, needFor500,
     onTrack: total >= planLine,
     planLine,
     flat, raised,

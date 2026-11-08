@@ -79,6 +79,11 @@ test('summary: total, goal progress, mix, on track, fun bucket', () => {
   // Rebalance flips at 5 points off plan
   const off = summarize({ entries, positions: positions.map((p) => (p.symbol === 'FSKAX' ? { ...p, value: 1500 } : p)), plan, today: '2026-11-08' });
   assert.equal(off.rebalance, true);
+  // The monthly add for $500 a month really reaches $150,000 at the retire date
+  assert.equal(s.target500, 150000);
+  const reach = project({ balance: s.total, monthly: s.needFor500, growth: plan.growth, months: s.monthsLeft }).at(-1);
+  assert.ok(reach >= 150000 && reach - 150000 < 200, `reach ${reach}`); // rounds the add up, never short
+  assert.equal(s.ageNow, 56);
   // No positions file yet: no rebalance warning
   assert.equal(summarize({ entries, positions: [], plan, today: '2026-11-08' }).rebalance, false);
 });
