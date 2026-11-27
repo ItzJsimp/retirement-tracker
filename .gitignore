@@ -9,3 +9,6 @@ project.md
 # Never commit real Fidelity exports. Only fake fixtures.
 *.csv
 !test/fixtures/*.csv
+
+# Local agent notes
+AGENTS.md
