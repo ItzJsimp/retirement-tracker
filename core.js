@@ -103,10 +103,10 @@ const monthIndex = (ym) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) 
 export function summarize({ entries, positions, plan, today }) {
   const now = monthIndex(today);
   const year = today.slice(0, 4);
-  const rothPos = positions.filter((p) => p.account === 'roth');
-  const roth = rothPos.reduce((s, p) => s + p.value, 0) || lastBalance('roth'); // no CSV: use the balance typed by hand
   const lastBalance = (acct) => entries.filter((e) => e.account === acct && e.kind === 'balance')
     .sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.amount || 0;
+  const rothPos = positions.filter((p) => p.account === 'roth');
+  const roth = rothPos.reduce((s, p) => s + p.value, 0) || lastBalance('roth'); // no CSV: use the balance typed by hand
   const work = lastBalance('work');
   const total = Math.round((roth + work) * 100) / 100;
 
