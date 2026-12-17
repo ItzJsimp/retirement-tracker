@@ -1,11 +1,20 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // Members are listed by hand in the console doc config/members { uids: [...] }.
+    // A member is a uid listed in config/members { uids: [...] } (old way) or a doc members/{uid} (joined with the invite code).
     function member() {
       return request.auth != null
-        && request.auth.uid in get(/databases/$(db)/documents/config/members).data.uids;
+        && (exists(/databases/$(db)/documents/members/$(request.auth.uid))
+          || request.auth.uid in get(/databases/$(db)/documents/config/members).data.uids);
     }
+    match /members/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      // Join: you may add only yourself, and only with the current invite code (config/invite { code }).
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code == get(/databases/$(db)/documents/config/invite).data.code;
+    }
+    match /config/invite { allow read, write: if member(); }
     match /config/{doc} { allow read: if member(); allow write: if false; }
     match /household/{rest=**} { allow read, write: if member(); }
   }

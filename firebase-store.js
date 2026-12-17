@@ -3,7 +3,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, collection, onSnapshot, writeBatch,
+  doc, collection, onSnapshot, writeBatch, getDoc, setDoc,
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 
 // Built-in plan: the app never waits on Firestore for it. The household/plan doc overrides it when it arrives.
@@ -22,6 +22,8 @@ export function connect(config) {
     // Popup first: redirect sign-in breaks where the browser blocks third-party storage (GitHub Pages is not firebaseapp.com).
     signIn: () => signInWithPopup(auth, new GoogleAuthProvider()),
     signOut: () => signOut(auth),
+    // Join the household: Firestore rules accept this only when the code matches config/invite.
+    join: (uid, code) => setDoc(doc(db, 'members', uid), { code }),
     // onDenied runs when Firestore refuses a read (the signed-in account is not in config/members).
     store(onDenied) {
       const state = { entries: [], positions: [], plan: DEFAULT_PLAN };
@@ -41,6 +43,14 @@ export function connect(config) {
             onSnapshot(positionsCol, (s) => { state.positions = s.docs.map((d) => d.data()); push('positions'); }, fail),
           ];
           return () => { clearTimeout(timer); subs.forEach((u) => u()); };
+        },
+        setPlan: (p) => setDoc(doc(db, 'household', 'plan'), p, { merge: true }),
+        async invite() { return (await getDoc(doc(db, 'config', 'invite'))).data()?.code || null; },
+        async makeInvite() {
+          // shortcut: 6 characters, no rate limit on guesses; fine for a family. Use longer codes or Cloud Functions if it grows.
+          const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+          await setDoc(doc(db, 'config', 'invite'), { code });
+          return code;
         },
         async addEntries(list) {
           for (let i = 0; i < list.length; i += BATCH_MAX) {

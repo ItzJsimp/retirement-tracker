@@ -41,5 +41,8 @@ export function demoStore(mode) {
       emit();
     },
     async setPositions(list) { state.positions = list; emit(); },
+    async setPlan(p) { state.plan = { ...state.plan, ...p }; emit(); },
+    async invite() { return 'DEMO42'; },
+    async makeInvite() { return 'DEMO42'; },
   };
 }

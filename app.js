@@ -29,6 +29,7 @@ function firstRun() {
       <h2 class="serif" style="font-size:30px;margin-top:12px">Start with what you have</h2>
       <p class="muted" style="font-size:16px;margin-top:8px">Type your balance from the Fidelity app. The tracker then shows the balance, the monthly adds and the path to age ${data.plan.retireAge}.</p>
       <div class="stack"><button class="btn primary" data-manual>Type my balance</button><button class="btn" data-pick>${upload}Import Fidelity CSV (optional)</button></div>
+      <p style="margin-top:14px"><a class="link" href="#/find">Where is my money?</a> &middot; <a class="link" href="#/settings">Settings</a></p>
     </section>
     <section class="card">
       <p style="font-weight:600">How to get the file (about 2 minutes)</p>
@@ -124,6 +125,7 @@ function dashboard(s, plan) {
     <a class="card" href="#/roth">${head('Recent activity', details)}
       <div style="margin-top:4px">${recent.map(activityLine).join('') || '<p class="muted">Nothing yet.</p>'}</div></a>
   </div>
+  <p class="foot"><a class="link" href="#/settings">Settings</a> &middot; <a class="link" href="#/find">Where is my money?</a></p>
   <p class="muted foot">Estimates are not a promise of returns.</p>`;
 }
 
@@ -218,15 +220,53 @@ function roth(s) {
     <div style="margin-top:6px">${rows.slice(0, 50).map((e) => `<div class="line"><span>${shortDate(e.date)} ${e.date.slice(0, 4) !== today.slice(0, 4) ? e.date.slice(0, 4) : ''} <span class="muted">${KIND_LABEL[e.kind]}${e.symbol ? ` ${esc(e.symbol)}` : ''}${e.source === 'manual' ? ', by hand' : ''}</span></span><span>${usd(e.amount, 2)}</span></div>`).join('') || '<p class="muted" style="margin-top:8px">Nothing yet.</p>'}</div></section>`;
 }
 
-const ROUTES = { '': dashboard, goal, mix, roth };
+const field = (id, label, val, attrs) => `<div><label for="${id}">${label}</label><input id="${id}" name="${id}" value="${val}" required ${attrs}></div>`;
+
+function settings(s, plan) {
+  return `${back}<h1 class="serif">Settings</h1>
+  <section class="card"><form id="plan-form" class="form">
+    ${field('monthly', 'Add each month ($)', plan.monthly, 'type="number" inputmode="decimal" min="0" step="1"')}
+    ${field('goal', 'Goal at retirement ($)', plan.goal, 'type="number" inputmode="decimal" min="1" step="1"')}
+    ${field('retireAge', 'Retire at age', plan.retireAge, 'type="number" inputmode="numeric" min="40" max="90"')}
+    ${field('birthMonth', 'Birth month', plan.birthMonth, 'type="month"')}
+    ${field('startBalance', 'Balance when the plan started ($)', plan.startBalance || 0, 'type="number" inputmode="decimal" min="0" step="1"')}
+    <p class="muted" id="plan-msg"></p>
+    <div class="stack"><button class="btn primary" type="submit">Save</button></div>
+  </form></section>
+  <section class="card" style="margin-top:14px"><span class="label">Invite someone</span>
+    <p class="muted" style="margin-top:6px">They sign in, then type this code.</p>
+    <p class="serif" style="font-size:32px;margin:8px 0" id="invite">...</p>
+    <button class="btn" id="new-invite">Make a new code</button></section>
+  <p style="margin-top:14px"><a class="link" href="#/find">Where is my money?</a></p>`;
+}
+
+function find() {
+  return `${back}<h1 class="serif">Where is my money?</h1>
+  <p class="muted" style="margin-top:6px">Open the Fidelity app. Check these in order.</p>
+  <section class="card" style="margin-top:14px;display:grid;gap:14px">
+    <div class="step"><span>1</span><div><strong>Is it still moving?</strong> A bank transfer takes 3 to 5 business days. Open <strong>Activity</strong>, then <strong>History</strong>. A line that says Pending means wait.</div></div>
+    <div class="step"><span>2</span><div><strong>Is it cash?</strong> Open the account, then <strong>Positions</strong>. A line named Cash or <code>SPAXX</code> is your money, not yet invested.</div></div>
+    <div class="step"><span>3</span><div><strong>Right account?</strong> Open <strong>Accounts</strong> and check each one. It may sit in a different account than you expect.</div></div>
+    <div class="step"><span>4</span><div><strong>Found it?</strong> Tap Type my balance on the home screen and enter what Fidelity shows.</div></div>
+  </section>`;
+}
+
+const ROUTES = { '': dashboard, goal, mix, roth, settings, find };
 
 function render() {
   if (!data.plan) { app.innerHTML = titled('<p class="muted" style="margin-top:8px">Loading your plan. If this stays, close the app and open it again.</p>'); return; }
-  if (!data.entries.length && !data.positions.length) { app.innerHTML = firstRun(); return; }
-  const s = summarize({ ...data, today });
   const route = location.hash.replace(/^#\/?/, '');
+  if (!data.entries.length && !data.positions.length && !['settings', 'find'].includes(route)) { app.innerHTML = firstRun(); return; }
+  const s = summarize({ ...data, today });
   app.innerHTML = (ROUTES[route] || dashboard)(s, data.plan);
   if (ROUTES[route]) window.scrollTo(0, 0);
+  if (route === 'settings') showInvite();
+}
+
+async function showInvite() {
+  const el = $('#invite');
+  const code = await store.invite?.();
+  if (el) el.textContent = code || 'none yet';
 }
 
 // ---------- import and manual sheets ----------
@@ -292,7 +332,17 @@ $('#manual-form').addEventListener('submit', async (ev) => {
   ev.target.reset();
 });
 
-document.addEventListener('click', (ev) => {
+document.addEventListener('submit', async (ev) => {
+  if (ev.target.id !== 'plan-form') return;
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const num = (k) => Number(f.get(k));
+  await store.setPlan({ monthly: num('monthly'), goal: num('goal'), retireAge: num('retireAge'), birthMonth: f.get('birthMonth'), startBalance: num('startBalance') });
+  $('#plan-msg').textContent = 'Saved.';
+});
+
+document.addEventListener('click', async (ev) => {
+  if (ev.target.id === 'new-invite') { $('#invite').textContent = await store.makeInvite(); return; }
   const t = ev.target.closest('[data-pick],[data-manual],[data-close]');
   if (!t) return;
   if (t.matches('[data-pick]')) fileInput.click();
@@ -324,11 +374,18 @@ function signInScreen(fb) {
 
 function deniedScreen(fb, user) {
   unsubscribe();
-  app.innerHTML = titled(`<p style="margin:8px 0">This Google account is not on the list yet.</p>
-    <p class="muted">Send this code to Jake so he can add you:</p>
-    <p><code id="uid">${esc(user.uid)}</code></p>
-    <div class="row" style="gap:10px;margin-top:12px"><button class="btn" id="copy-uid">Copy code</button><button class="btn" id="sign-out">Sign out</button></div>`);
-  $('#copy-uid').addEventListener('click', () => navigator.clipboard.writeText(user.uid).then(() => { $('#copy-uid').textContent = 'Copied'; }));
+  app.innerHTML = titled(`<p style="margin:8px 0;font-size:18px">Join the household</p>
+    <p class="muted">Type the join code you got from the person who set this up.</p>
+    <form id="join" class="form" style="margin-top:12px"><label for="join-code">Join code</label>
+      <input id="join-code" autocomplete="off" autocapitalize="characters" required style="text-transform:uppercase">
+      <p class="muted" id="join-msg"></p>
+      <div class="stack"><button class="btn primary" type="submit">Join</button><button class="btn" type="button" id="sign-out">Use another account</button></div></form>`);
+  $('#join').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    fb.join(user.uid, $('#join-code').value.trim().toUpperCase())
+      .then(() => location.reload())
+      .catch(() => { $('#join-msg').textContent = 'That code did not work. Check it and try again.'; });
+  });
   $('#sign-out').addEventListener('click', () => fb.signOut());
 }
 
