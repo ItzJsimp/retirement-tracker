@@ -32,7 +32,7 @@ export function connect(config) {
           const push = (name) => { seen.add(name); if (seen.size === 3) cb({ ...state }); };
           const fail = (err) => { if (err.code === 'permission-denied') onDenied(); else console.error(err); };
           subs = [
-            onSnapshot(doc(db, 'household', 'plan'), (s) => { state.plan = s.exists() ? s.data() : null; push('plan'); }, fail),
+            onSnapshot(doc(db, 'household', 'plan'), (s) => { if (!s.exists() && s.metadata.fromCache) return; /* cache miss is not 'no plan': wait for the server */ state.plan = s.exists() ? s.data() : null; push('plan'); }, fail),
             onSnapshot(entriesCol, (s) => { state.entries = s.docs.map((d) => ({ key: d.id, ...d.data() })); push('entries'); }, fail),
             onSnapshot(positionsCol, (s) => { state.positions = s.docs.map((d) => d.data()); push('positions'); }, fail),
           ];

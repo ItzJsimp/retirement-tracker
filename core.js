@@ -119,7 +119,7 @@ export function summarize({ entries, positions, plan, today }) {
   const retireAt = monthIndex(plan.birthMonth) + plan.retireAge * 12;
   const monthsLeft = Math.max(0, retireAt - now);
   const sinceStart = Math.max(0, now - monthIndex(plan.startMonth));
-  const planLine = sinceStart ? project({ balance: plan.startBalance, monthly: plan.monthly, growth: plan.growth, months: sinceStart }).at(-1) : plan.startBalance;
+  const planLine = sinceStart ? project({ balance: plan.startBalance || 0, monthly: plan.monthly, growth: plan.growth, months: sinceStart }).at(-1) : plan.startBalance || 0;
 
   const flat = monthsLeft ? project({ balance: total, monthly: plan.monthly, growth: plan.growth, months: monthsLeft }) : [total];
   const raised = monthsLeft ? project({ balance: total, monthly: plan.monthly, growth: plan.growth, months: monthsLeft, raise: 50 }) : [total];

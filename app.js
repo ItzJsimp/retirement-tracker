@@ -221,7 +221,7 @@ function roth(s) {
 const ROUTES = { '': dashboard, goal, mix, roth };
 
 function render() {
-  if (!data.plan) { app.innerHTML = titled('<p class="muted" style="margin-top:8px">The plan numbers are not set up yet. Ask Jake to add them in Firebase.</p>'); return; }
+  if (!data.plan) { app.innerHTML = titled('<p class="muted" style="margin-top:8px">Loading your plan. If this stays, close the app and open it again.</p>'); return; }
   if (!data.entries.length && !data.positions.length) { app.innerHTML = firstRun(); return; }
   const s = summarize({ ...data, today });
   const route = location.hash.replace(/^#\/?/, '');
