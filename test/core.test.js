@@ -87,3 +87,11 @@ test('summary: total, goal progress, mix, on track, fun bucket', () => {
   // No positions file yet: no rebalance warning
   assert.equal(summarize({ entries, positions: [], plan, today: '2026-11-08' }).rebalance, false);
 });
+
+test('a Roth balance typed by hand counts when there is no CSV', () => {
+  const plan = { birthMonth: '1970-07', retireAge: 66, goal: 52000, monthly: 230, growth: 0.06, draw: 0.04, mix: {}, funBucketAt: 5000, startMonth: '2026-11', startBalance: 0 };
+  const roth = { key: 'r', date: '2026-12-16', account: 'roth', kind: 'balance', amount: 200, source: 'manual' };
+  const s = summarize({ entries: [roth], positions: [], plan, today: '2026-12-16' });
+  assert.equal(s.roth, 200);
+  assert.equal(s.total, 200);
+});

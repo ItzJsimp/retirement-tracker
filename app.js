@@ -26,9 +26,9 @@ function firstRun() {
   <div class="grid two">
     <section class="card">
       <svg class="ic" viewBox="0 0 24 24" style="width:36px;height:36px;color:var(--green)"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
-      <h2 class="serif" style="font-size:30px;margin-top:12px">Start with one Fidelity file</h2>
-      <p class="muted" style="font-size:16px;margin-top:8px">The tracker reads the files Fidelity gives you. It then shows the balance, the monthly adds and the path to age ${data.plan.retireAge}.</p>
-      <div class="stack"><button class="btn primary" data-pick>${upload}Import Fidelity CSV</button><button class="btn" data-manual>Add by hand</button></div>
+      <h2 class="serif" style="font-size:30px;margin-top:12px">Start with what you have</h2>
+      <p class="muted" style="font-size:16px;margin-top:8px">Type your balance from the Fidelity app. The tracker then shows the balance, the monthly adds and the path to age ${data.plan.retireAge}.</p>
+      <div class="stack"><button class="btn primary" data-manual>Type my balance</button><button class="btn" data-pick>${upload}Import Fidelity CSV (optional)</button></div>
     </section>
     <section class="card">
       <p style="font-weight:600">How to get the file (about 2 minutes)</p>

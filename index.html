@@ -45,16 +45,16 @@
       <div class="grab"></div>
       <div class="row between"><h2 class="serif" id="manual-title">Add by hand</h2>
         <button type="button" class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-      <p class="muted" style="font-size:15px">Backup for a month with no CSV, and for the Work IRA.</p>
+      <p class="muted" style="font-size:15px">Pick New balance and type what the Fidelity app shows today.</p>
       <div class="form">
         <fieldset style="border:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">What happened</legend>
           <div class="seg">
-            <label><input type="radio" name="kind" value="added" checked><span>Money added</span></label>
-            <label><input type="radio" name="kind" value="balance"><span>New balance</span></label>
+            <label><input type="radio" name="kind" value="added"><span>Money added</span></label>
+            <label><input type="radio" name="kind" value="balance" checked><span>New balance</span></label>
             <label><input type="radio" name="kind" value="withdrawal"><span>Took out</span></label>
           </div></fieldset>
         <div><label for="m-account">Account</label>
-          <select id="m-account" name="account"><option value="work">Work IRA</option><option value="roth">Roth IRA (Fidelity)</option></select></div>
+          <select id="m-account" name="account"><option value="roth">Roth IRA (Fidelity)</option><option value="work">Work IRA</option></select></div>
         <div class="row" style="gap:12px">
           <div style="flex:1"><label for="m-date">Date</label><input id="m-date" name="date" type="date" required></div>
           <div style="flex:1"><label for="m-amount">Amount ($)</label><input id="m-amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div>
