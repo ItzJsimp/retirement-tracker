@@ -6,6 +6,8 @@ import {
   doc, collection, onSnapshot, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js';
 
+// Built-in plan: the app never waits on Firestore for it. The household/plan doc overrides it when it arrives.
+const DEFAULT_PLAN = { birthMonth: '1979-06', retireAge: 66, goal: 52000, monthly: 230, growth: 0.06, draw: 0.04, mix: { FSKAX: 0.45, FTIHX: 0.15, FXNAX: 0.4 }, funBucketAt: 5000, startMonth: '2026-11', startBalance: 0 };
 const BATCH_MAX = 500; // Firestore limit on writes per batch
 
 export function connect(config) {
@@ -22,21 +24,23 @@ export function connect(config) {
     signOut: () => signOut(auth),
     // onDenied runs when Firestore refuses a read (the signed-in account is not in config/members).
     store(onDenied) {
-      const state = { entries: [], positions: [], plan: null };
+      const state = { entries: [], positions: [], plan: DEFAULT_PLAN };
       const seen = new Set();
       let subs = [];
       const store = {
         today: new Date().toLocaleDateString('en-CA'),
         subscribe(cb) {
           // Emit only after all three first snapshots, so the UI never flashes empty.
-          const push = (name) => { seen.add(name); if (seen.size === 3) cb({ ...state }); };
+          const push = (name) => { seen.add(name); if (seen.size >= 3) cb({ ...state }); };
+          // shortcut: after 6 s show what we have rather than "Loading" forever; later snapshots still update the screen.
+          const timer = setTimeout(() => { seen.add('timeout'); seen.add('plan'); seen.add('entries'); seen.add('positions'); push('timeout'); }, 6000);
           const fail = (err) => { if (err.code === 'permission-denied') onDenied(); else console.error(err); };
           subs = [
-            onSnapshot(doc(db, 'household', 'plan'), (s) => { if (!s.exists() && s.metadata.fromCache) return; /* cache miss is not 'no plan': wait for the server */ state.plan = s.exists() ? s.data() : null; push('plan'); }, fail),
+            onSnapshot(doc(db, 'household', 'plan'), (s) => { state.plan = { ...DEFAULT_PLAN, ...(s.exists() ? s.data() : {}) }; push('plan'); }, fail),
             onSnapshot(entriesCol, (s) => { state.entries = s.docs.map((d) => ({ key: d.id, ...d.data() })); push('entries'); }, fail),
             onSnapshot(positionsCol, (s) => { state.positions = s.docs.map((d) => d.data()); push('positions'); }, fail),
           ];
-          return () => subs.forEach((u) => u());
+          return () => { clearTimeout(timer); subs.forEach((u) => u()); };
         },
         async addEntries(list) {
           for (let i = 0; i < list.length; i += BATCH_MAX) {
